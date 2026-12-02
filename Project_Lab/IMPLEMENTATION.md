@@ -171,4 +171,4 @@ I will be very honest, I bit off more than I could chew with this project idea. 
 
 ## Appendix: Generative AI Usage and Reflection
 
-Claude (Anthropic), Claude Opus 5.5 helped the tests for each function from my Part 2 pseudocode, explained each change, diagnosed errors, and advised on how to correct implementations that didn't work.
+Claude (Anthropic), Claude Opus 5.5 helped write the tests for each function from my Part 2 pseudocode, explained each change, diagnosed errors, and advised on how to correct implementations that didn't work.
