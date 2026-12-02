@@ -1,2 +1,14 @@
-.idea
-*.vcf
+# Large raw downloads (keep only small subsets in data/)
+*.nc
+*.tif
+*.zip
+data/raw/
+
+# Python and Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
