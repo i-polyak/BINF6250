@@ -1,3 +1,5 @@
+# Option A: Profile hidden Markov models
+
 # Introduction
 
 
