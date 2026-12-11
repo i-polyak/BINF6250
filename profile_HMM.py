@@ -382,7 +382,7 @@ class ProfileHMM(HMM):
         #return self.log_odds(sequence) > threshold  # True means positive, threshold fixed at 0 before testing
         ...
 
-        def export_json(self, precision: int = 3) -> dict[str, str]:
+    def export_json(self, precision: int = 3) -> dict[str, str]:
         """init, trans and emit as JSON strings using to_json() from HMM.py."""
 
         #return {"init": to_json(self.init_probs, precision),  # to_json() from HMM.py, unchanged
