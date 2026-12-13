@@ -154,4 +154,4 @@ All checks run automatically with Restart then Run All:
 
 ## Further Documentation
 
-`PROPOSAL.md`, `CONCEPT.md`, and `IMPLEMENTATION.md` describe the design and development; `logs/` records each phase; `FINAL_REFLECTION.md` covers lessons learned and the generative AI disclosure.
+`PROPOSAL.md`, `CONCEPT.md`, and `IMPLEMENTATION.md` describe the design and development; `logs/` records each phase; `FINAL_REFLECTION.md` covers lessons learned.
