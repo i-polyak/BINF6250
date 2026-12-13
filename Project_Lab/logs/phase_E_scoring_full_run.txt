@@ -1,0 +1,20 @@
+PHASE E: SCORING AND THE FULL RUN
+
+- Angle_difference: inputs renamed from a, b to first_angle, second_angle (naming rule).
+
+- Score_conditions: applies "there's something and it's clean." Something = exposure >= 0.3, peak energy >= 2.0 m^2/Hz, period >= 6 s. Clean = wind <= 5 knots, or within 45 degrees of offshore.
+    - Changes from the pseudocode: dictionary inputs; nearest profile direction found with angle_difference instead of rounding; reasons include the actual values (e.g. "low wave energy (0.19 m^2/Hz)").
+    - New cutoffs: exposure_min = 0.3 (from the real-data floor of 0.14) and light_wind_max = 5 knots (an assumption, to be tuned).
+    - Pine Point's offshore direction set to 315 degrees (NW), since the beach faces SE; with the 45 degree tolerance, a north wind counts as offshore, matching Surfline's Oct 3 call.
+
+- run_forecast: takes latitude/longitude instead of row/column; no bounds; smooths the profile; returns a dictionary; returns "not enough data" if the buoy reading has no period.
+
+- New compass_label and format_report: turn results into a readable surf report (location, swell, wind, exposure, verdict, why). Added after the first output was hard to read.
+
+- End-to-end results at Pine Point:
+    - Strong ESE swell with an offshore breeze -> WORTH CHECKING (exposure 0.57).
+    - Real Oct 3 buoy 44007 reading (0.19 m^2/Hz, 11 s, from 100 degrees, north wind 6 knots) -> NOT WORTH IT, because of low wave energy (Surfline that day: POOR, 0-1 ft).
+    - Strong swell from the west -> NOT WORTH IT, sheltered (exposure 0.10).
+    - Missing period -> NOT ENOUGH DATA.
+
+- Finding: the swell window depends on the period. The Oct 3 reading (11 s) gives exposure 0.43 at 100 degrees, versus 0.52 in the 10-second run.

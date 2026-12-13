@@ -1,0 +1,8 @@
+PHASE A: SETUP
+
+- One notebook instead of several. 
+    - The proposal sketched separate notebooks in src/ (grid, refraction, scoring). 
+    - Changed to a single src/secret_spot.ipynb because notebooks can't easily import functions from each other. 
+    - Each function has its own cell, followed by a test cell.
+- Environment: requirements.txt with pinned versions (numpy 2.5.3, matplotlib 3.11.2, networkx 3.7, jupyter 1.1.1).
+- Repo folders: src/, data/bathymetry/, data/buoy/, results/figures/, plus data/README.md and .gitignore.

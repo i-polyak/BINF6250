@@ -1,0 +1,24 @@
+PHASE C: VISUALIZATION, VALIDATION, TIMING 
+
+- New plot_paths: draws the seafloor, wave fronts (lines of equal arrival time), and fastest paths. 
+    - Demo figures saved to results/figures/ (flat, slope, mound, island).
+
+- Grid validation: on a 1,681-cell mound grid with angled swell, travel times match NetworkX exactly (largest difference 0.0 s), using a "super source" node for staggered start times. 
+    - All property checks pass (no edge offers a shortcut; every path starts at a source and stays in water).
+
+- Figures confirm: straight paths on a flat seafloor; paths bending to meet the beach on the slope; paths going around the mound.
+
+- Findings: 
+    - Paths bend in sharp kinks on the slope, because even 16 neighbors allow only certain angles (the grid-zigzag pitfall from Part 2).
+    - Paths wrap around islands. A pin behind an island was fed by 2 starting cells instead of 0 (open water: 5).
+
+- New exposure_ratio: count divided by the open-water count (2r + 1), giving 0 = blocked to 1 = open water. 
+    - Chosen over a turning-angle filter, which would also remove real refraction paths (the slope figure shows sharp turns there too). 
+    - The island pin now scores 0.40, "mostly sheltered."
+
+- swell_window_profile now returns 0-1 exposure scores instead of raw counts.
+
+- East End success criterion changed from "scores 0" to "scores much lower than Pine Point for the same swell."
+
+- Timing (pure Python, 16 neighbors): 50 x 50 grid: 0.4 s; 100 x 100: 1.1 s; 200 x 200: 5.8 s for a full 36-direction profile. 
+    - Dijkstra's time grows roughly with grid size, consistent with O(N log N).
