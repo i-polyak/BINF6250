@@ -1,0 +1,29 @@
+PHASE B: CORE ALGORITHM ON SYNTHETIC DATA 
+
+- wave_speed changed from fixed-point iteration to Newton's method. 
+    - The pseudocode's method didn't converge in shallow water: at 0.5 m depth it gave 2.85 m/s instead of 2.21 m/s. 
+    - Caught by the shallow-water limit test. Added a test that the answer satisfies the wave equation at 40 depth/period combinations.
+
+- New helper passes_land. 
+    - Checking whether a diagonal or knight move cuts past land is its own problem (one function, one problem).
+
+- New constant DIRECTION_TOLERANCE. 
+    - cos(90 degrees) isn't exactly 0 in Python, which would have added a wrong entry edge for swell arriving straight on.
+
+- dijkstra uses the time popped from the queue in the relaxation step instead of looking it up. Same value, slightly simpler.
+
+- Code style: descriptive variable names (single letters only for loop indices, the professor's rule), all constants in one cell, and a Physics Reference cell showing each equation next to its code.
+
+- Validation: dijkstra reproduces the 6-node worked example from Javaid's "Understanding Dijkstra's Algorithm" and matches NetworkX.
+
+- Findings: 
+    - Dijkstra misses focusing behind shoals. 
+        - On the mound grid, the fastest paths go around the shoal; the path behind it never crosses water shallower than 13.1 m, though the mound rises to 5 m. 
+        - Real waves focus behind shoals, but those focused waves arrive later than the waves going around, and Dijkstra keeps only the fastest arrival. 
+        - Output reframed as exposure (which directions reach a spot), not focusing.
+    - Grid edges are treated as open ocean. 
+        - On the slope grid, swell "entered" along the bottom edge even though the coast runs along the east. 
+        - Bounding boxes must be chosen so their open-water edges face the real ocean.
+    - Counts are noisy with a small search radius, because a radius-1 pin covers only a few cells.
+
+- Debugging: a NameError after Restart -> Run All, because the build_graph test called dijkstra before it was defined. Moved that test into the dijkstra test cell.

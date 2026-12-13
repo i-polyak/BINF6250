@@ -1,0 +1,34 @@
+PHASE G: EAST END BEACH NEGATIVE CONTROL
+
+- Box: 43.59-43.70 N, 70.27-70.14 W, chosen with Google Maps (right-click each edge). North edge moved from 43.68 to 43.70 so the beach isn't too close to the edge. 26 x 31 cells, 499 water, 307 land.
+
+- Beach (43.66849 N, 70.23796 W) is cell (7, 7), on the coastline (depth 0). Unlike Pine Point, there is no wide 1 m apron: 10 m of water one cell offshore.
+
+- Forecast point: cell (8, 8), 43.66458 N, 70.23542 W, 10 m deep, about 0.5 km off the beach (comparable to Pine Point's 12 m).
+
+- Islands appear between the beach and the open ocean; at 460 m per cell, nearby islands merge into larger blocks. A water channel between the islands and the southern mainland lets some swell reach the harbor.
+
+- Result (10 s swell, radius 3, smoothed): East End never opens up. All directions score 0.14-0.29, below the 0.3 cutoff.
+    - Average over Pine Point's window (70-160 degrees): Pine Point 0.38, East End 0.20.
+    - At 110 degrees (Pine Point's peak): Pine Point 0.57, East End 0.24.
+
+- East End's highest scores (0.29) come from the north-northeast and southwest: the box-edge limitation (shallow inner Casco Bay water on the north edge is treated as open ocean), not real exposure.
+
+- Not zero, for the same reasons as the synthetic island (0.40): paths wrap around islands, and there is a background floor of about 0.14-0.19.
+
+- Same-day test: strong ESE swell (2.5 m^2/Hz, 10 s, from 110 degrees) with an offshore breeze -> Pine Point WORTH CHECKING (0.57), East End NOT WORTH IT, sheltered (0.24). Success criterion met. Automated as an assert at the end of the notebook.
+
+- New constants: EAST_END_FILE, EAST_END_BEACH, EAST_END_FORECAST_POINT, EAST_END_OFFSHORE_DIRECTION (315).
+
+- Real-day check, Dec 13 (9:37 am): Surfline VERY POOR, 0-1 ft; swell 0.8 ft at 10 s from SE 141 degrees; wind 2 kts WNW (292).
+  - Tool verdict: NOT WORTH IT (exposure 0.29 at 140, just below the 0.3 cutoff). Agrees with Surfline.
+  - Caveats: the exposure check is borderline (a 0.25 cutoff would flip it), and the tool called WNW wind offshore
+  - while Surfline called it cross-shore, suggesting Pine Point's offshore direction (315) and 45-degree tolerance need tuning.
+
+  - Forecast check, Wed Dec 16 8:00 am (Surfline forecast, entered Dec 13): FAIR, 4-5 ft; swell 7 ft at 11 s from SE 145; wind 14 kts NNW (337), offshore.
+    - Peak energy ESTIMATED at 3.5 m^2/Hz (scaled from Oct 3), not measured.
+    - Tool verdict: NOT WORTH IT, sheltered (exposure 0.24 at 11 s). Energy, period, and wind all passed.
+    - First real disagreement with Surfline: a false negative on a good day.
+    - Lowering the cutoff can't fix it: East End's ESE exposure (control) is also 0.24, so any cutoff passing Pine Point would also pass East End.
+    - Conclusion: the path-count exposure measure underrates SE swell at Pine Point. Documented as the main limitation; future direction: an energy-based exposure measure or ray tracing.
+    - To do: check the real buoy and Surfline rating on the morning of Dec 16.

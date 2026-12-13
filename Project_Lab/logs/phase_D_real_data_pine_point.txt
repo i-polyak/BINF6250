@@ -1,0 +1,33 @@
+PHASE D: REAL DATA (PINE POINT) 
+
+- Data choice: GEBCO 2026 Global grid (not the 2024 multi-resolution beta: a test product, and finer resolution exists only in some regions). 
+    - Downloaded with the GEBCO Grid Subsetting App.
+
+- Format choice: Esri ASCII, plain text readable with NumPy alone, so no extra library is needed.
+
+- Box: 43.40-43.60 N, 70.42-70.15 W. 48 x 65 cells, about 463 m x 335 m each. 2,063 water cells, 1,057 land cells, deepest 105 m. 
+    - A depth map confirmed the east and south edges are open water.
+
+- load_bathymetry: no bounds input (the download is already cut to the box); returns grid_info (the box's edges). Flips GEBCO's elevation sign to get depth.
+
+- New latlon_to_cell: converts a latitude/longitude to a grid cell (planned in Part 2's pitfall log).
+
+- Finding: flat swell window at the beach. 
+    - With the pin on Pine Point Beach (43.53817 N, 70.34780 W, cell (14, 17), depth -5 m, blended into the coastline), nearly every direction scored 0.20. 
+    - GEBCO has 117 water cells exactly 1 m deep, an apron where the coarse grid meets the coast; paths funnel together there, so nearby cells trace back to the same starting cell in every direction.
+
+- Fix: forecast point moved about 2.5 km offshore, to 43.51875 N, 70.33542 W (cell (19, 20), 12 m deep), and the radius increased from 2 to 3 cells. 
+    - Surf forecasts commonly use a nearshore point like this.
+
+- New smooth_profile: averages each direction with its two neighbors. 
+    - Fixed noisy dips, e.g. 130 degrees went from 0.14 (between two 0.57s) to 0.38.
+
+- Finding: background floor of about 0.14. Even sheltered directions score roughly 1 in 7, from paths wrapping around land and entering along the box edges.
+
+- Result: Pine Point is open to swell from east to southeast (70-160 degrees), peaking at 110 degrees (ESE), matching the way Saco Bay opens to the southeast.
+
+- Surfline comparison (no spot guide available for Pine Point, so two snapshots instead):
+    - Oct 3: ESE 108 degree swell, 10 s -> model exposure about 0.52 (open). Consistent.
+    - Nov 28: ESE 119 degrees, 9 s -> about 0.43-0.57 (open). Consistent.
+    - Nov 28: SSE 163 degrees, 12 s -> about 0.19-0.24 (edge of the window). Partly consistent.
+    - Nov 28: WSW 248 degrees, 4 s -> 0.14 (sheltered). Consistent: local wind chop, which the model doesn't include by design.
