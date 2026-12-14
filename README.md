@@ -10,7 +10,8 @@ All required functionality was completed. The notebook checks one Baum-Welch rou
 
 # Pseudocode
 ```
-classHMM.py
+new_classHMM.py is made of changes to previous classHMM.py. only changes listed below
+
 __init__()   (CHANGED: steps 1-3 stay the same; step 4 now runs build_log_tables())
 store init_probs, trans_probs, emit_probs
 get states, state_index, and alphabet from the dictionaries
@@ -26,6 +27,7 @@ forward_backward.py  (Project 09 functions moved here unchanged, so the notebook
 forward()            (returns the forward table and log P(x))
 backward()           (returns the backward table and log P(x))
 forward_backward()   (runs forward() and backward(); returns posterior, forward, backward, log_prob)
+
 
 project10.ipynb
 import HMM from classHMM
