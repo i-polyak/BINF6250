@@ -11,10 +11,17 @@ We trained one model on each training alignment. The motif1 alignment has four s
 
 The class is in profile_HMM.py. The demo notebook project11.ipynb tests each method against values we worked out by hand and then scores the test sequences.
 
-[NOTE FOR US:  Status update before submitting, add which parts were completed and which weren't]
+We completed every required part of the project. `ProfileHMM` reads a multiple sequence alignment, builds the profile topology, estimates emission and transition probabilities with pseudocounts, and exports them as JSON. It scores new sequences with `profile_forward()` and finds their most likely path with `profile_viterbi()`. The notebook tests each step against values we worked out by hand, and every test cell runs without errors.
+
+The classification result fell short of what we hoped. With the threshold of 0 that we fixed before testing, the motif1 model called all six test sequences negative, which gives an accuracy of 50%. The Results and Struggles sections show what we found and what we would try next.
+
+We also compared our calls with HMMER, the standard profile HMM software. We left that comparison out of our evidence because we could not reproduce the run ourselves, and it is described in the Struggles section.
+
+We deferred Baum-Welch retraining, which the instructions list as optional. We did not write profile versions of the Backward and Forward-Backward algorithms, because only Baum-Welch would use them. The five algorithms inherited from HMM.py are left unchanged but are not used for scoring, because they can't handle silent states, as decision 8 explains.
 
 # Decisions
-Building the model meant making choices that the instructions either left open or described in ways that conflict with each other or with the readings. We worked through these before writing any pseudocode and recorded each one in a Decision Log. Four decisions resolve contradictions in the materials, four fill in values the instructions leave to us, and four cover things the code needs that the instructions do not mention. Baum-Welch retraining is optional in the instructions and we deferred it due to the enormity of the project. The pseudocode below refers to these decisions by number.
+
+Building the model meant making choices that the instructions either left open or described in ways that conflict with each other or with the readings. We worked through these before writing any pseudocode and recorded each one in a Decision Log. Four decisions resolve contradictions in the materials, four fill in values the instructions leave to us, and four cover things the code needs that the instructions do not mention. The thirteenth defers Baum-Welch retraining, which the instructions list as optional, because of the size of the project. The pseudocode below refers to these decisions by number.
 
 ```
 Decisions Log
@@ -53,19 +60,20 @@ Use exactly this set. That includes D→I and I→D, which the dashboard diagram
 Use the instructions' formula with b = 1: e_M(a) = (count + 1) / (total + 20)
 The alphabet is the 20 standard amino acids, ACDEFGHIKLMNPQRSTVWY.
 Worked example for M1, which saw V 3 times and I once (4 letters in total):
-- V gives (3+1)/(4+20) = 4/24 ≈ 0.167
-- I gives (1+1)/24 ≈ 0.083
-- Each of the other 18 letters gives 1/24 ≈ 0.042
-The tutorial's default of 1e-100 is so small it might as well be zero. Then any unseen letter at a match position would make a sequence almost impossible. b = 1 is what Durbin uses (Laplace's rule, p.106 and p.115).
+- V gives (3+1)/(4+20) = 4/24 ≈ 0.167.
+- I gives (1+1)/24 ≈ 0.083.
+- Each of the other 18 letters gives 1/24 ≈ 0.042.
+The tutorial's default of 1e-100 is so small it might as well be zero. Then any unseen letter at a match position would make a sequence almost impossible. b = 1 is what Durbin uses (Laplace's rule, p.108 and p.115).
 
 
 6. Emissions for insert states (background)
-The instructions say insert states share a background distribution, but not which one. There are two options.
-- Uniform, 1/20 for every letter
-- Letter frequencies counted from the training sequences
+The instructions say insert states share a background distribution estimated from global amino acid frequencies, either across all sequences or across all insertion emissions. We considered two options.
+- Uniform, 1/20 for every letter.
+- Letter frequencies counted from the training sequences.
 We chose uniform and there are two reasons:
-- We have only 4-5 sequences, so the coutned frequencies would be noisy.
-- If the null model in decision 10 also uses uniform 1/20, an inserted letter scores exactly 0 in log-odds. The model then neither rewards nor penalises the actual letters in an insertion, only the insertion itself through its transitions. Durbin p.106 makes this point.
+- We have only 4-5 sequences, so the counted frequencies would be noisy.
+- If the null model in decision 10 also uses uniform 1/20, an inserted letter scores exactly 0 in log-odds. The model then neither rewards nor penalises the actual letters in an insertion, only the insertion itself through its transitions (Durbin p.103 and 109).
+This means our insert states knowingly depart from the instructions, which ask for counted frequencies.
 The A and D that seq4 put into I2 won't affect I2's emissions. They still count toward I2's transitions.
 
 
@@ -76,7 +84,7 @@ Worked examples from our Phase 1 counts:
 - D2 used D2→M3 once, and D2→D3 and D2→I2 never. That gives 2/4, 1/4 and 1/4.
 The instructions say all probabilities should be "non-zero". 
 - We read that as all allowed probabilities. If we gave forbidden arrows a pseudocount too (as Project 10's m_step and HMM.py's baum_welch do), the model would gain jumps like M1→M3 that a profile HMM doesn't have
-- Durbin p.68 notes that zero transitions stay zero
+- Durbin p.68 states that zero transitions stay zero
 The 0s for forbidden arrows do cause one practical problem: log(0) in Viterbi. 
 - That's part of decisions 8 and 9.
 
@@ -86,15 +94,15 @@ The instructions pull in two directions. The goals say to adapt the base methods
 There are two realistic options.
 
 Option A. Add profile-aware methods next to the base ones and leave the base untouched
-- ProfileHMM inherits from the base class and adds new methods, like `profile_forward()` and `profile_viterbi()`
-- These follow Durbin's profile HMM equations on p.153. They handle D states at the same position and include the End transition
-- The inherited `forward()`, `viterbi()` and the rest stay exactly as written. We never change them, so the no-modification rule holds
-- The base class is used for what works: the parameter `dicts` and `to_json` for the export
+- ProfileHMM inherits from the base class and adds new methods, like `profile_forward()` and `profile_viterbi()`.
+- These follow Durbin's profile HMM equations on p.153. They handle D states at the same position and include the End transition.
+- The inherited `forward()`, `viterbi()` and the rest stay exactly as written. We never change them, so the no-modification rule holds.
+- The base class is used for what works: the parameter `dicts` and `to_json` for the export.
 - Cons: we write two algorithms ourselves, and the README has to explain why the inherited ones aren't used for scoring.
 
 Option B. Convert the profile HMM into an ordinary HMM that the base methods can run unchanged
 - Remove the D states by folding every skip into a direct arrow. For example, M1→D2→M3 becomes a direct M1→M3 arrow with the product of the probabilities.
-- Give each state a one-character code so the string-gluing in line 218 doesn't matter.
+- Give each state a one-character code so the string-gluing in line 218 of HMM.py doesn't matter.
 - Add a special final letter that only End can emit, so the base forward includes the End transition.
 - Cons: the conversion is fiddly and hard to explain. The Viterbi path no longer shows D states, so we would have to rebuild them afterwards.
 
@@ -103,31 +111,34 @@ ProfileHMM replaces the parent's `init` and the parameter checks (setters), beca
 
 
 9. Log space	
-Our new methods work in natural-log space
-We use `np.logaddexp` for the sums in Forward, the same tool as in our forward_backward.py
-Forbidden arrows become `−inf` instead of raising log(0) warnings
-Durbin p.78 notes that scaling doesn't work well when there are many silent states, which is one more reason to use logs
+Our new methods work in natural-log space.
+We use `np.logaddexp` for the sums in Forward, the same tool as in our forward_backward.py.
+Forbidden arrows become `−inf` instead of raising log(0) warnings.
+Durbin p.78 states that scaling doesn't work well when there are many silent states, which is one more reason to use logs.
 
 
 10. Scoring: log-odds against a null model	
-The main score is log-odds: log P(x | model) − log P(x | null). P(x | model) comes from our `profile_forward()`, which sums over all paths
-The null model is uniform: every letter has probability 1/20, so log P(x | null) = length × log(1/20)
-We also report the Viterbi path and its log-odds, because the instructions ask for both
-Durbin p.112 shows log-odds separates family members from non-members much better than raw likelihood
+The main score is log-odds: log P(x | model) − log P(x | null). P(x | model) comes from our `profile_forward()`, which sums over all paths.
+The null model is uniform: every letter has probability 1/20, so log P(x | null) = length × log(1/20).
+We also report the Viterbi path and its log-odds, because the instructions ask for both.
+Durbin p.112 shows log-odds separates family members from non-members much better than raw likelihood.
 
 
 11. Threshold for calling a sequence positive or negative, set without looking at the test results	
-A sequence is called positive if its log-odds is above 0, meaning the model explains it better than random letters do. Otherwise it's negative
-We fixed this before running anything. If we picked it after seeing the test scores, we'd be tuning on the test set, and the result wouldn't count as evidence
-Whatever comes out, we report it, including any misses
+A sequence is called positive if its log-odds is above 0, meaning the model explains it better than random letters do. Otherwise it's negative.
+We fixed this before running anything. If we picked it after seeing the test scores, we'd be tuning on the test set, and the result wouldn't count as evidence.
+Whatever comes out, we report it, including any misses.
 
 
 12. Which model the test file is for	
-The positives (VGQDH, VGEDH, IALDN) are 5 letters long and look like motif1 (V/I first, a G/A/E second, N/H/D last). So the main evaluation is all 6 test sequences against the motif1 model
-We also build and export the motif2 model. As a sanity check in the demo, we score the same 6 sequences against it and expect the motif1 positives to score lower there
+The positives (VGQDH, VGEDH, IALDN) are 5 letters long and look like motif1 (V/I first, a G/A/E second, N/H/D last). So the main evaluation is all 6 test sequences against the motif1 model.
+We also build and export the motif2 model. As a sanity check in the demo, we score the same 6 sequences against it and expect the motif1 positives to score lower there.
 
 
 13. Baum-Welch:  defer 
+The instructions list retraining as optional, so we deferred it because of the size of the project.
+Retraining would need profile versions of Backward and Forward-Backward that handle silent states, which we didn't write.
+The inherited `baum_welch()` in HMM.py cannot be used as it is, because it adds a pseudocount to every arrow, including the forbidden ones that decision 7 keeps at 0, and it relies on the inherited `forward()` and `backward()`, which can't handle silent states.
 ```
 
 # Pseudocode
@@ -136,7 +147,7 @@ profile_HMM.py Pseudocode
 ```
 # The order of the methods is the order the data flows through them:
 # read_msa() → __init__() → classify_columns() → build_states() → allowed_transitions() → label_paths() → count_paths() → 
-#       → estimate_emissions() / estimate_transitions() → profile_forward() / profile_viterbi() → log_odds() → classify() → export_json()
+#       → estimate_emissions() / estimate_transitions() → profile_forward() / profile_viterbi() → forward_log_odds() / viterbi_log_odds() → classify() → export_json()
 
 # If the ujson package isn't installed, to_json() ignores precision and always rounds to 2 significant digits
 
@@ -530,7 +541,7 @@ class ProfileHMM(HMM):
         ...
 
     def classify(self, sequence: str, threshold: float = 0.0) -> bool:
-        """True if log_odds(sequence) > threshold. Decision 11."""
+        """True if forward_log_odds(sequence) > threshold. Decision 11."""
 
         return self.forward_log_odds(sequence) > threshold  # True means positive, threshold fixed at 0 before testing
         ...
@@ -557,6 +568,10 @@ msa1 = read_msa("phmm_train_motif1.fasta")  # training alignment for motif1
 msa2 = read_msa("phmm_train_motif2.fasta")  # training alignment for motif2
 test = read_msa("phmm_test_sequences.fasta")  # 3 positives and 3 negatives, all length 5
 
+# build both profile HMMs
+phmm1 = ProfileHMM(msa1)  # motif1 model, L = 3, 12 states
+phmm2 = ProfileHMM(msa2)  # motif2 model, L = 6, 21 states
+
 # test read_msa()
 # test classify_columns() and L, decision 1
 # test build_states(), decision 3
@@ -567,9 +582,12 @@ test = read_msa("phmm_test_sequences.fasta")  # 3 positives and 3 negatives, all
 # test estimate_transitions(), decision 7
 # test the replaced setters, decision 8
 # test profile_viterbi() and profile_forward() on VGH, which uses only match states
+# test two deletions in a row, D2 then D3, on a model built from a small made-up alignment
 # export the parameters
 # score the test sequences against motif1, decisions 10 and 11
+# try other thresholds after seeing the scores, shown for comparison only and not reported as our accuracy, decision 11
 # sanity check against motif2
+# read the Viterbi path for VGQDH as match, insert and delete states
 ```
 
 # Results
@@ -700,14 +718,38 @@ For each sequence:
 # Calculate classification accuracy
 
 Result: Classification accuracy: 50.00%
-NOTE: Result shows a table for each sequence classified. Our model predicts a negative result for all 6 sequences, while there should be 3 positive and 3 negative.
+
+        Name        Sequence  Forward log-odds  Viterbi log-odds  Expected  Predicted
+        test_pos_1  VGQDH     -0.68             -1.74             Positive  Negative
+        test_pos_2  VGEDH     -0.60             -1.74             Positive  Negative
+        test_pos_3  IALDN     -1.04             -2.03             Positive  Negative
+        test_neg_1  MKTRP     -2.59             -4.51             Negative  Negative
+        test_neg_2  AAAAA     -2.05             -3.82             Negative  Negative
+        test_neg_3  WQERT     -2.46             -4.51             Negative  Negative
+
+NOTE: At the threshold of 0 our model calls all 6 sequences negative, while 3 should be positive and 3 negative.
+Ranked by Forward log-odds, all three positives, scoring -0.60 to -1.04, rank above all three negatives, scoring -2.05 to -2.59.
+The Viterbi log-odds give the same ranking, with positives at -1.74 to -2.03 and negatives at -3.82 to -4.51.
+So the model separates the two groups even though every score falls below 0. The Struggles section explains why.
 ```
-Test 14: Explore alternative classification thresholds
+Test 14: Explore alternative classification thresholds, run after seeing the test scores
 ```
 # Define alternative thresholds, in this case: [0.0, -0.5, -1.0, -1.5, -2.0, -2.5]
 # Repeat the same test as the test before, and report the accuracy for each threshold
 
-Result: for each alternative threshold, the accuracy was, in order: [0.50, 0.50, 0.83, 1.00, 1.00, 0.67]
+Result:
+        Threshold  Accuracy
+         0.0       0.50
+        -0.5       0.50
+        -1.0       0.83
+        -1.5       1.00
+        -2.0       1.00
+        -2.5       0.67
+
+NOTE: We ran this sweep after seeing the Test 13 scores, so it is not an evaluation of our model.
+Our reported accuracy is 50% at the threshold of 0, which we fixed before testing, as decision 11 explains.
+Any threshold between -1.04 and -2.05 gives 100% on these six sequences, but picking one from this table would mean tuning on the test set.
+The sweep only shows where a threshold would need to sit, which matches the ranking in Test 13.
 ```
 Test 15: Sanity check: Score test sequences against motif2 (Decision 12)
 ```
@@ -716,7 +758,21 @@ For each sequence:
 # Display motif2 results
 # Compare Forward log-odds scores between the two models
 
-Result: Please view the result in the notebook, as it is shown in easily viewable tables. Summary: accuracy still 50%, but this time the classifications are not all negative
+Result: Forward log-odds against each model, with the call at the threshold of 0 against motif2
+
+        Name        Sequence  Motif 1  Motif 2  Motif 2 call
+        test_pos_1  VGQDH     -0.68    -2.33    Negative
+        test_pos_2  VGEDH     -0.60    -2.28    Negative
+        test_pos_3  IALDN     -1.04     0.03    Positive
+        test_neg_1  MKTRP     -2.59    -0.76    Negative
+        test_neg_2  AAAAA     -2.05     0.40    Positive
+        test_neg_3  WQERT     -2.46    -2.26    Negative
+
+NOTE: Decision 12 expected the motif1 positives to score lower against motif2.
+That held for VGQDH and VGEDH but not for IALDN, which scored higher against motif2, just above 0.
+All three negatives also scored higher against motif2 than against motif1, and AAAAA came out positive.
+A likely reason is that motif2's match states favour A and L, which IALDN and AAAAA both contain, but we did not test this.
+We do not report an accuracy here because the test labels were written for motif1, not motif2.
 ```
 Test 16: Interpret a Viterbi path for motif1
 ```
@@ -733,7 +789,7 @@ Result: Sequence: VGQDH
         Deletion states: 0
 ```
 # Successes
-We can successfully say that the log-odds generated by our code is correct. Checked against hand calculated results and tested using the notebook to show that the code itself is functional and accurate despite the classification results that we got. Using both the forward log odds and viterbi log odds also gives us a good check where the viterbi log odds must be lower than the forward log odds, which is also tested. Our code also handles delete states correctly, as they are states that do not emit anything. The motif_parameters.json files also showcase the output parameters using the test fasta files. Both of which look reasonable and correct. All of these successes support our decision making as described above.
+We can successfully say that the Viterbi log-odds generated by our code match our hand calculations. Checked against hand calculated results and tested using the notebook to show that the code itself is functional and accurate despite the classification results that we got. Using both the forward log odds and viterbi log odds also gives us a good check where the viterbi log odds can never be higher than the forward log odds, which is also tested. Our code also handles delete states correctly, as they are states that do not emit anything. The motif_parameters.json files also showcase the output parameters using the training fasta files. Both of which look reasonable and correct. All of these successes support our decision making as described above.
 
 # Struggles
 Decision making was difficult from the start. Please read the decisions section above for detailed information. The decisions were made early in the project so that everything downstream was built based on them. And any inaccuracies or mistakes are likely to come from faulty decision making as well. Besides that, our true results from the test files did not match our predicted results. This resulted in a 50% accuracy for the model. We believe that the test sequences used could be the issue rather than the code itself as the short length of the sequences makes the penalty from each gap too severe. Therefore, a direct improvement to our project would be find a better set of sequences to test the code on.
